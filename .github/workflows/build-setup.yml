@@ -1,0 +1,48 @@
+name: build-setup
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Build Freefield.exe launcher
+        working-directory: setup
+        run: |
+          go mod init freefield-launcher
+          go build -trimpath -ldflags "-s -w" -o Freefield.exe main.go
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+
+      - name: Build Freefield-Setup.exe
+        working-directory: setup
+        run: |
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" Freefield.iss
+          Get-ChildItem output
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Freefield-Setup
+          path: setup/output/Freefield-Setup.exe
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: setup-v1.0.0
+          name: Freefield Setup v1.0.0
+          files: setup/output/Freefield-Setup.exe
+          body: |
+            Freefield ka pura Windows setup. Freefield-Setup.exe download karke chalao,
+            desktop shortcut se studio khulega. Pehli baar Docker Desktop + ~4.5 GB image
+            + models download honge. Zyadaatar apps ko 24 GB VRAM chahiye.
